@@ -1,0 +1,372 @@
+Configurations:
+
+PC1: 192.168.173.1
+PC2: 192.168.173.2
+
+Switch:
+
+int range gi1/0/1-2
+switchport access vlan 10
+switchport mode access
+
+int range gi1/0/9-10
+switchport access vlan 100
+switchport mode access
+
+int gi1/0/10
+switchport mode trunk
+
+
+
+int vlan 100
+ip address 192.168.174.1 255.255.255.0
+no shut
+
+ip defualt gateway 192.168.174.254
+
+Point acces:
+int vlan 100
+ip address 192.168.174.2 255.255.255.0
+no shut
+
+ip defualt gateway 192.168.174.254
+
+
+Routeur:
+
+
+int fa0/0
+no shut
+int fa0/0.10
+encapsulation dot1q 10
+ip address 192.168.173.254
+int fa0/0.100
+encapsulation dot1q 100
+ip address 192.168.174.254
+
+
+
+
+
+
+CONFIG SSH:
+
+Switch:
+
+SWITCH173(config)#do sh run
+Building configuration...
+
+Current configuration : 1362 bytes
+!
+! Last configuration change at 10:35:42 UTC Thu Nov 26 2026
+!
+version 15.2
+no service pad
+service timestamps debug datetime msec
+service timestamps log datetime msec
+no service password-encryption
+!
+hostname SWITCH173
+!
+boot-start-marker
+boot-end-marker
+!
+enable password rtlry
+!
+username rt password 0 rtlry
+no aaa new-model
+switch 1 provision c1000-8t-2g-l
+system mtu routing 1500
+!
+!
+ip domain-name rtlry.rt
+!
+!
+!
+!
+!
+!
+!
+!
+spanning-tree mode rapid-pvst
+spanning-tree extend system-id
+!
+vlan internal allocation policy ascending
+!
+!
+!
+!
+!
+!
+interface GigabitEthernet1/0/1
+ switchport access vlan 10
+ switchport mode access
+!
+interface GigabitEthernet1/0/2
+ switchport access vlan 10
+ switchport mode access
+!
+interface GigabitEthernet1/0/3
+!
+interface GigabitEthernet1/0/4
+!
+interface GigabitEthernet1/0/5
+!
+interface GigabitEthernet1/0/6
+!
+interface GigabitEthernet1/0/7
+!
+interface GigabitEthernet1/0/8
+!
+interface GigabitEthernet1/0/9
+ switchport access vlan 100
+ switchport mode access
+!
+interface GigabitEthernet1/0/10
+ switchport mode trunk
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+interface Vlan100
+ ip address 192.168.174.1 255.255.255.0
+!
+ip default-gateway 192.168.174.254
+ip http server
+ip http secure-server
+ip ssh version 2
+!
+!
+!
+!
+line con 0
+line vty 0 4
+ login local
+ transport input ssh
+line vty 5 15
+ login
+ transport input none
+!
+end
+
+
+
+Routeur:
+
+
+ROUTER173#sh run
+Building configuration...
+
+Current configuration : 1237 bytes
+!
+! Last configuration change at 01:06:11 UTC Thu Jan 1 1970
+!
+version 15.0
+service timestamps debug datetime msec
+service timestamps log datetime msec
+no service password-encryption
+!
+hostname ROUTER173
+!
+boot-start-marker
+boot-end-marker
+!
+enable password rtlry
+!
+no aaa new-model
+!
+!
+!
+dot11 syslog
+ip source-route
+!
+!
+!
+!
+ip cef
+ip domain name rtlry.rt
+no ipv6 cef
+!
+multilink bundle-name authenticated
+!
+!
+!
+!
+!
+license udi pid CISCO1841 sn FCZ1245948X
+username rt password 0 rtlry
+!
+redundancy
+!
+!
+ip ssh version 2
+!
+!
+!
+!
+!
+!
+!
+interface FastEthernet0/0
+ no ip address
+ duplex auto
+ speed auto
+ !
+!
+interface FastEthernet0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.173.254 255.255.255.0
+!
+interface FastEthernet0/0.100
+ encapsulation dot1Q 100
+ ip address 192.168.174.254 255.255.255.0
+!
+interface FastEthernet0/1
+ no ip address
+ shutdown
+ duplex auto
+ speed auto
+ !
+!
+interface Serial0/0/0
+ no ip address
+ shutdown
+ clock rate 125000
+ !
+!
+interface Serial0/0/1
+ no ip address
+ shutdown
+ clock rate 125000
+ !
+!
+ip forward-protocol nd
+no ip http server
+no ip http secure-server
+!
+!
+!
+!
+!
+!
+!
+!
+!
+control-plane
+ !
+!
+!
+line con 0
+line aux 0
+line vty 0 4
+ login local
+ transport input ssh
+!
+scheduler allocate 20000 1000
+end
+
+
+Point acces:
+
+PointAcces173(config)#do sh run
+Building configuration...
+
+Current configuration : 1231 bytes
+!
+! Last configuration change at 10:28:35 UTC Thu Nov 26 2026
+!
+version 15.2
+no service pad
+service timestamps debug datetime msec
+service timestamps log datetime msec
+no service password-encryption
+!
+hostname PointAcces173
+!
+boot-start-marker
+boot-end-marker
+!
+enable password rtlry
+!
+username rt password 0 rtlry
+no aaa new-model
+switch 1 provision c1000-8t-2g-l
+system mtu routing 1500
+!
+!
+ip domain-name rtlry.rt
+!
+!
+!
+!
+!
+!
+!
+!
+spanning-tree mode rapid-pvst
+spanning-tree extend system-id
+!
+vlan internal allocation policy ascending
+!
+!
+!
+!
+!
+!
+interface GigabitEthernet1/0/1
+!
+interface GigabitEthernet1/0/2
+!
+interface GigabitEthernet1/0/3
+!
+interface GigabitEthernet1/0/4
+!
+interface GigabitEthernet1/0/5
+!
+interface GigabitEthernet1/0/6
+!
+interface GigabitEthernet1/0/7
+!
+interface GigabitEthernet1/0/8
+!
+interface GigabitEthernet1/0/9
+ switchport access vlan 100
+ switchport mode access
+!
+interface GigabitEthernet1/0/10
+!
+interface Vlan1
+ no ip address
+!
+interface Vlan100
+ ip address 192.168.174.2 255.255.255.0
+!
+ip default-gateway 192.168.174.254
+ip http server
+ip http secure-server
+ip ssh version 2
+!
+!
+!
+!
+line con 0
+line vty 0 4
+ login local
+ transport input ssh
+line vty 5 15
+ login
+ transport input none
+!
+end
+
+
+
+
+
+
+
+
+
+
+
