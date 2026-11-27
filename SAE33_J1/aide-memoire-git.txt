@@ -1,0 +1,223 @@
+==========================================================================
+                     AIDE-MÉMOIRE GIT  -  Projet SAE33
+==========================================================================
+
+Les lignes qui commencent par # sont des commentaires : ne pas les taper.
+Les mots entre < > sont à remplacer (sans garder les < >).
+
+
+--------------------------------------------------------------------------
+ 0. LE VOCABULAIRE
+--------------------------------------------------------------------------
+
+dépôt (repository)   Un dossier suivi par Git. Il contient un sous-dossier
+                     caché ".git" où est rangé tout l'historique.
+
+commit               Une "photo" enregistrée de vos fichiers, avec un
+                     message et un auteur. L'historique = une suite de commits.
+
+branche              Une ligne de travail indépendante. On peut en créer
+                     plusieurs et les fusionner ensuite.
+
+main                 Le nom de la branche principale, celle qui contient
+                     la version "officielle" du projet.
+
+origin               Le surnom que Git donne au dépôt sur GitHub.
+                     "git push origin main" = "envoie ma branche main sur GitHub".
+
+local / distant      Local = votre copie sur le PC. Distant = celle sur GitHub.
+
+zone de préparation  L'étape entre "fichier modifié" et "commit" : on choisit
+(staging)            avec git add ce qui ira dans le prochain commit.
+
+pull request (PR)    Sur GitHub : une demande pour fusionner une branche
+                     dans main, que le binôme peut relire avant d'accepter.
+
+
+--------------------------------------------------------------------------
+ 1. CONFIGURATION (une seule fois par PC)
+--------------------------------------------------------------------------
+
+git config --global user.name "<Prénom>"
+git config --global user.email "<email du compte GitHub>"
+#   config     : modifier un réglage de Git
+#   --global   : pour tous les dépôts de cet utilisateur (sinon : seulement le dépôt où l'on se trouve)
+#   user.name / user.email : le nom et l'e-mail inscrits dans chaque commit
+
+git config --global --list
+#   --list     : afficher tous les réglages (vérifier qu'il n'y a pas le nom de quelqu'un d'autre sur un PC partagé)
+
+git config --global --add safe.directory "%(prefix)///rt-perso/Perso/axel.guerineau/Sae33/Sae33"
+#   À faire si Git affiche "detected dubious ownership" (dépôt sur le disque réseau Z:). Autorise ce dossier précis.
+#   --add      : ajouter une valeur à un réglage qui peut en avoir plusieurs
+#   ATTENTION  : dans l'invite de commandes (cmd), toujours des guillemets doubles "...", jamais des apostrophes '...'
+
+
+--------------------------------------------------------------------------
+ 2. RÉCUPÉRER LE PROJET
+--------------------------------------------------------------------------
+
+git clone https://github.com/kijuro256/Sae33.git
+#   clone      : télécharger un dépôt GitHub et créer le dossier local,
+#                déjà relié à GitHub (origin est configuré automatiquement)
+
+# Variante : transformer un dossier existant en dépôt relié à GitHub
+git init
+git remote add origin https://github.com/kijuro256/Sae33.git
+#   init       : créer le dossier caché .git -> le dossier devient un dépôt
+#   remote add : déclarer un dépôt distant ; "origin" est le nom qu'on lui donne
+
+
+--------------------------------------------------------------------------
+ 3. VOIR OÙ ON EN EST (à utiliser sans modération)
+--------------------------------------------------------------------------
+
+git status
+#   Branche actuelle + fichiers modifiés, préparés ou non suivis.
+#   En rouge : pas encore préparé. En vert : préparé pour le commit.
+
+git log --oneline --graph
+#   log        : afficher l'historique des commits
+#   --oneline  : un commit par ligne (numéro court + message)
+#   --graph    : dessiner les branches et les fusions
+
+git diff
+#   Montrer ce qui a changé, ligne par ligne, depuis le dernier commit.
+#   Lignes en + : ajoutées. Lignes en - : supprimées. (q pour quitter)
+
+
+--------------------------------------------------------------------------
+ 4. ENREGISTRER ET PARTAGER
+--------------------------------------------------------------------------
+
+git add <fichier>
+git add .
+#   add        : mettre en préparation pour le prochain commit
+#   .          : "le dossier actuel", donc tout ce qu'il contient
+#   -> Toujours lire git status avant un git add .
+
+git commit -m "<message qui dit ce qui a été fait>"
+#   commit     : enregistrer les fichiers préparés dans l'historique
+#   -m         : "message", donné directement dans la commande
+
+git push
+git push -u origin <branche>
+#   push       : envoyer ses commits sur GitHub
+#   -u         : (--set-upstream) mémoriser le lien entre la branche locale
+#                et celle de GitHub. Seulement la 1re fois ; ensuite
+#                "git push" tout court suffit sur cette branche.
+
+git pull
+#   pull       : récupérer les commits de GitHub et les intégrer à sa copie
+#   -> TOUJOURS faire un git pull avant de commencer à travailler.
+
+
+--------------------------------------------------------------------------
+ 5. LES BRANCHES
+--------------------------------------------------------------------------
+
+git branch
+#   Lister ses branches. L'étoile * indique celle où l'on se trouve.
+
+git switch -c <nom-branche>
+#   switch     : changer de branche
+#   -c         : "create", créer la branche puis s'y placer
+#   Les modifications pas encore commitées suivent sur la nouvelle branche.
+
+git switch <nom-branche>
+#   Aller sur une branche qui existe déjà.
+
+git branch -M main
+#   Renommer la branche actuelle en "main".
+#   -M         : renommer, même si une branche de ce nom existe déjà
+#   (utile au premier envoi si Git a appelé la branche "master")
+
+git merge <autre-branche>
+#   merge      : intégrer dans la branche actuelle les commits d'une autre
+#   Ex : sur sa branche perso, "git merge main" récupère le travail du binôme.
+
+git branch -d <nom-branche>
+#   -d         : "delete", supprimer une branche locale déjà fusionnée
+
+
+--------------------------------------------------------------------------
+ 6. CORRIGER UNE ERREUR
+--------------------------------------------------------------------------
+
+git restore <fichier>
+#   Annuler les modifications d'un fichier non commitées.
+#   ATTENTION : ces modifications sont définitivement perdues.
+
+git restore --staged <fichier>
+#   --staged   : retirer le fichier de la préparation (annule un git add),
+#                SANS perdre les modifications
+
+git commit --amend -m "<nouveau message>"
+#   --amend    : remplacer le dernier commit (corriger son message ou
+#                ajouter un fichier oublié). Seulement s'il n'a PAS encore
+#                été envoyé avec push.
+
+git revert <numéro-du-commit>
+#   revert     : créer un nouveau commit qui annule un commit précédent.
+#   C'est la façon sûre d'annuler quelque chose déjà envoyé sur GitHub.
+#   (le numéro se trouve avec git log --oneline)
+
+
+--------------------------------------------------------------------------
+ 7. EN CAS DE CONFLIT
+--------------------------------------------------------------------------
+
+# Un conflit = les deux ont modifié les mêmes lignes du même fichier.
+# Git marque les deux versions dans le fichier :
+#
+#   <<<<<<< HEAD
+#   votre version
+#   =======
+#   la version de l'autre
+#   >>>>>>> main
+#
+#   HEAD       : "là où vous êtes" (votre version actuelle)
+#
+# 1. Garder la bonne version (ou mélanger les deux) et supprimer les
+#    lignes <<<<<<<, ======= et >>>>>>>
+# 2. git add <fichier>
+# 3. git commit
+# VS Code propose des boutons "Accept Current / Accept Incoming".
+
+
+--------------------------------------------------------------------------
+ 8. LE CYCLE DE TRAVAIL À CHAQUE SÉANCE
+--------------------------------------------------------------------------
+
+git switch main
+git pull
+#   1. Partir de la dernière version du projet
+
+git switch <ma-branche>
+git merge main
+#   2. Mettre sa branche à jour avec le travail du binôme
+#      (ou "git switch -c <nouvelle-branche>" pour une nouvelle tâche)
+
+#   3. Coder...
+
+git status
+git add .
+git commit -m "<ce que j'ai fait>"
+#   4. Enregistrer, par petites étapes (plusieurs commits si besoin)
+
+git push
+#   5. Envoyer sur GitHub (git push -u origin <branche> la 1re fois)
+
+#   6. Sur GitHub : "Compare & pull request" -> le binôme relit -> Merge
+
+#   7. Fin de séance sur un PC partagé : Gestionnaire d'identification
+#      Windows -> Informations d'identification Windows -> supprimer
+#      la ligne "git:https://github.com"
+
+
+--------------------------------------------------------------------------
+ LES DEUX RÈGLES D'OR
+--------------------------------------------------------------------------
+
+  1. git pull AVANT de commencer.
+  2. git status AVANT git add .
