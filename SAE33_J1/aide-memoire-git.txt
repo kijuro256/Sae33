@@ -58,8 +58,7 @@ git config --global --add safe.directory "%(prefix)///rt-perso/Perso/axel.guerin
 --------------------------------------------------------------------------
 
 git clone https://github.com/kijuro256/Sae33.git
-#   clone      : télécharger un dépôt GitHub et créer le dossier local,
-#                déjà relié à GitHub (origin est configuré automatiquement)
+#   clone      : télécharger un dépôt GitHub et créer le dossier local, déjà relié à GitHub (origin est configuré automatiquement)
 
 # Variante : transformer un dossier existant en dépôt relié à GitHub
 git init
