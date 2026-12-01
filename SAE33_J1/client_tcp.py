@@ -7,6 +7,9 @@ client = None
 def connexion():
     global client
 
+    if client is not None:
+        messagebox.showerror(title="Erreur", message="Vous êtes déjà connecté au serveur")
+
     HOST = ip.get()
     try :
         PORT = int(port.get())
@@ -22,26 +25,32 @@ def connexion():
     except OSError as e:
         messagebox.showerror(title="Erreur", message= f"Impossible d'établir la connexion : {e}")
         client.close()
+        client = None
     else:
         connexionMessage.config(text=f"Connecté à {HOST}")
+
+        
+
 
 
 #envoi d'un message et reception du message serveur
 def envoi():
-    if client != None:
+    if client is not None:
         client.sendall(entree.get().encode())
         reponse()
     
 
 def reponse():
-    if client != None:
+    if client is not None:
         data = client.recv(1024).decode()
         reponse_Serveur.config(text=data)
 
 def deconnexion():
-    if client != None:
+    global client
+    if client is not None:
         client.close()
         connexionMessage.config(text="Déconnecté")
+        client = None
 
 #fermer la connexion
 def fermer():
