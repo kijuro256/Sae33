@@ -1,5 +1,3 @@
-# Serveur
-
 import socket
 from tkinter import *
 import threading
@@ -8,42 +6,40 @@ from tkinter import ttk, messagebox
 import sqlite3
 from datetime import datetime
 
-# global est un mot-clé permet à une fonction de modifier la variable principale au lieu de créer une nouvelle variable locale temporaire
-# pas nécessaire pour le dictionaire "liste_clients = {}" car c'est un objet mutable, on modifie uniquement son contenu interne
-# espace global = le fichier, espace global = la fonction
 
-# creation du socket serveur, receptionne ip et port pour démarrer l'ecoute
-serveur = None
-liste_clients = {}
-compteur_clients = 0
-serveur_actif = False
 
 
 
 ################################################################################################################################################
 ################################################################################################################################################
-###############################     FONCTIONS DE GESTION DES CLIENTS            #############################################################
+###############################     FONCTIONS DE GESTION DES CLIENTS            ################################################################
 ################################################################################################################################################
 ################################################################################################################################################
 
 
-# Thread principal : Tkinter, la fenetre
+# Thread princIPal : Tkinter, la fenetre
 def demarrer_ecoute():
+    global serveur_actif, serveur, serveur_commentaire, message_serveur
 
-    global serveur_actif, serveur, serveur_commentaire, en_ecoute
-
-    IpConnexion = ip.get()
-    PortConnexion = port.get()
-    
+    IPConnexion = Ip.get()
+    PortConnexion = Port.get()
+    # Le bloc try / except OSError sert à intercepter les erreurs réseau ou système sans faire planter ton application
+    # Le except affiche proprement une boîte d'erreur à l'utilisateur.
     try:
-
+        # Address Family - Internet : Indique que ton serveur utilisera le protocole IPv4 ( AF_INET6 si IPv6 )
+        # transport TCP (mode connecté, fiable, avec contrôle d'erreur et garantie d'ordre des paquets) UDP = SOCK_DGRAM.
         serveur = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        # .bind() récupère un tuple, Python demande à l'OS de privatiser un couple (ip, port)
-        serveur.bind((IpConnexion, int(PortConnexion)))
-        en_ecoute.config(text=f"Serveur en attente de clients sur le port {PortConnexion}...")
+
+        # .bind() récupère un tuple, Python demande à l'OS de privatiser un couple (IP, Port)
+        serveur.bind((IPConnexion, int(PortConnexion)))
+
+        message_serveur.config(text=f"Serveur actif en attente de clients sur le port {PortConnexion}...")
+
         # Ouverture de la file d'attente qui acceuillera 5 clients, non bloquante
         serveur.listen(5)
+
         serveur_actif = True
+
         # creation du thread 1 
         # target = le nom de la fonction que le thread va exécuter
         # args = les paramètres nécessaire à la fonction sous forme de tuple , SI UN SEUL paramètres (serveur,)
@@ -51,33 +47,29 @@ def demarrer_ecoute():
         t1 = threading.Thread(target=accept_clients, daemon=True)
         t1.start()
         
-
+    # Si l'adresse IP n'appartient pas a une carte réseau, si le port est déjà occupé
     except OSError as e:
         messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion : {e}" )
 
 
 
-
-
-
-
-
-
-
 # Thread 1: Attente d'un client
 def accept_clients():
-    global compteur_clients, serveur_commentaire, serveur_etat, en_ecoute
+    global compteur_clients, serveur_commentaire, message_serveur
 
+    # stop la boucle au cas ou on eteint le serveur
     while serveur_actif == True:
         try:
             # serveur.accept() sasie le premier client de " .listen()", fonction bloquante
-            # serveur.accept() creer un socket "client" avec l'adresse IP et le PORT dans "address" pour chaque client qui se connecte 
+            # serveur.accept() creer un socket "client" avec l'adresse IP et le Port dans "address" pour chaque client qui se connecte 
             # "address" est un tuple a deux éléments : address = ('192.168.173.2', 5000)
             client, address = serveur.accept()
+
             compteur_clients += 1
-            serveur_etat = 1
-            en_ecoute.config(text=f"Client : {address[0]} connecté sur le port : {address[1]}")
             liste_clients[compteur_clients] = {"id": compteur_clients, "socket": client, "ip": address}
+
+            message_serveur.config(text=f"Client : {address[0]} connecté sur le port : {address[1]}")
+            
             
 
             # creation du thread 1 
@@ -86,10 +78,14 @@ def accept_clients():
             # daemon = True, permet de supprimer les threads d'arrière plan si la fenêtre et fermées, sans cela thread zombie 
             t2 = threading.Thread(target=gerer_client, args=(client, address), daemon=True)
             t2.start()
+
+        # permet de gérer les coupures brutales (câble débranché, crash du client) ou le moment où on clique sur « Éteindre »
         except OSError as e:
+
             if serveur_actif == True:
-                en_ecoute.config(text=f"Client : {address[0]} déconnecté")
+                message_serveur.config(text=f"Client : {address[0]} déconnecté")
                 messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion : {e}" )
+
             break
 
 
@@ -102,14 +98,18 @@ def gerer_client(client, address):
     while serveur_actif == True:
         try:
             donnees = client.recv(1024).decode()
+
             if not donnees:
-                en_ecoute.config(text=f"Client : {address[0]} s'est déconnecté")
+                message_serveur.config(text=f"Client : {address[0]} s'est déconnecté")
                 break
+
             else:
                 print(f"Message du client {address[0]}:", donnees)
+
         except OSError as e:
+
             if serveur_actif == True:
-                en_ecoute.config(text=f"Client : {address[0]} s'est déconnecté brutalement")
+                message_serveur.config(text=f"Client : {address[0]} s'est déconnecté brutalement")
                 messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion : {e}" )
             break
         
@@ -118,24 +118,35 @@ def gerer_client(client, address):
 
 
 
+################################################################################################################################################
+################################################################################################################################################
+###############################     FONCTIONS DE GESTION DU SERVEUR             ################################################################
+################################################################################################################################################
+################################################################################################################################################
 
 def eteindre_serveur():
-    global serveur, serveur_actif, serveur_etat 
+    global serveur, serveur_actif
     if serveur_actif == True:
-        if serveur is not None:
-            # serveur.close() libère le port TCP pour acceuillir le client suivant
-            en_ecoute.config(text="Serveur éteint")
+            # serveur.close() libère le Port TCP pour acceuillir le client suivant
+            message_serveur.config(text="Serveur éteint")
             serveur_actif = False
             serveur.close()
-        
+    # ON POURRA GRISER LE BOUTON        
+    else:
+        message_serveur.config(text="Le serveur est déjà éteint")
 
 
+################################################################################################################################################
+################################################################################################################################################
+###############################     FONCTIONS DE GESTION DE L INTERFACE         ################################################################
+################################################################################################################################################
+################################################################################################################################################
 
 
 def fermer_interface():
 
     global serveur, serveur_actif 
-    # serveur.close() libère le port TCP pour acceuillir le client suivant
+    # serveur.close() libère le Port TCP pour acceuillir le client suivant
     if serveur_actif == True:
         serveur.close()
         serveur_actif = False
@@ -144,7 +155,37 @@ def fermer_interface():
     fenetre.destroy()
 
 
- 
+
+
+################################################################################################################################################
+################################################################################################################################################
+###############################                     FENETRE                     ################################################################
+################################################################################################################################################
+################################################################################################################################################
+
+
+
+
+################################################################################################################################################
+###############################           CREATION DES VARIABLES GLOBALES       ################################################################
+################################################################################################################################################
+
+
+
+# global est un mot-clé permet à une fonction de modifier la variable princIPale au lieu de créer une nouvelle variable locale temporaire
+# pas nécessaire pour le dictionaire "liste_clients = {}" car c'est un objet mutable, on modifie uniquement son contenu interne
+# espace global = le fichier, espace global = la fonction
+
+# creation du socket serveur, receptionne IP et Port pour démarrer l'ecoute
+serveur = None
+liste_clients = {}
+compteur_clients = 0
+serveur_actif = False
+HOST = "192.168.173.1"
+PORT = 5000
+
+
+
 
 
 # CREATION ET OUVERTURE DE LA FENETRE
@@ -152,34 +193,43 @@ fenetre = Tk()
 fenetre.title("Interface Serveur")
 fenetre.geometry("900x900")
 fenetre.config(bg="white")
+fenetre.minsize(500, 500)
 
 
-HOST = "192.168.173.4"
-PORT = 5000
+
+################################################################################################################################################
+###############################           CREATION DES VARIABLES IP et Port      ###############################################################
+################################################################################################################################################
+
 
 
 # IP
 # Texte IP
-IpTexte = Label(fenetre, text=f"Adresse IP:", anchor="w", justify=LEFT)
-IpTexte.grid(row=0, column=0, pady=5, sticky="ew")
+IPTexte = Label(fenetre, text=f"Adresse IP:", anchor="w", justify=LEFT)
+IPTexte.grid(row=0, column=0, pady=5, sticky="ew")
 # Saisir IP
-IpSaisie = StringVar()
-IpSaisie.set(f"{HOST}")
-ip = Entry(fenetre, textvariable=IpSaisie)
-ip.grid(row=0, column=1, pady=5)
+IPSaisie = StringVar()
+IPSaisie.set(f"{HOST}")
+Ip = Entry(fenetre, textvariable=IPSaisie)
+Ip.grid(row=0, column=1, pady=5)
 
-# PORT
-# Texte PORT
+
+
+
+# Port
+# Texte Port
 PortTexte = Label(fenetre, text=f"Port de client TCP:", anchor="w", justify=LEFT)
 PortTexte.grid(row=1, column=0, pady=5, sticky="ew")
-# Saisir PORT
+# Saisir Port
 PortSaisie = IntVar()
 PortSaisie.set(PORT) 
-port = Entry(fenetre, textvariable=PortSaisie)
-port.grid(row=1, column=1, pady=5)
+Port = Entry(fenetre, textvariable=PortSaisie)
+Port.grid(row=1, column=1, pady=5)
 
 
-
+################################################################################################################################################
+###############################           BOUTONS DE BASE                        ###############################################################
+################################################################################################################################################
 
 
 # pas de parenthese a command=demarrer_ecoute sinon la fonction s'éxecute dès la lecture du programme
@@ -189,13 +239,17 @@ ecouter.grid(row=3, column=0, pady=5)
 eteindre = Button(fenetre, text="Eteindre", command=eteindre_serveur)
 eteindre.grid(row=3, column=5, pady=5)
 
-
-
 fermer = Button(fenetre, text="Fermer l'interface", command=fermer_interface)
 fermer.grid(row=4, column=4, pady=5)
 
-en_ecoute = Label(fenetre, text=f"Serveur actif")
-en_ecoute.grid(row=3, column=2, pady=5)
+
+################################################################################################################################################
+###############################           AFFICHAGE                              ###############################################################
+################################################################################################################################################
+
+
+message_serveur = Label(fenetre, text=f"")
+message_serveur.grid(row=3, column=2, pady=5)
 
 
 
@@ -205,7 +259,7 @@ fenetre.mainloop()
 
 
 
-# Je suis etudiant en BUT RT, je souhaite réaliser un code en programmation évenementielle Python avec des notions du programme. Le but de se code est de concevoir l'interface graphique d'un serveur, ce serveur communique des message TCP au format JSON avec ses clients, le serveur peut gérer plusieurs clients, gerer les déconnexion et les erreurs de communications de maniere simple, voici mon code, il comporte quelques incohérences. Indique les moi et explique moi les etapes du code, leur fonctionnement, les concept a saisir afin de corriger mon code . import socket
+# Je suis etudiant en BUT RT, je souhaite réaliser un code en programmation évenementielle Python avec des notions du programme. Le but de se code est de concevoir l'interface graphique d'un serveur, ce serveur communique des message TCP au format JSON avec ses clients, le serveur peut gérer plusieurs clients, gerer les déconnexion et les erreurs de communications de maniere simple, voici mon code, il comPorte quelques incohérences. Indique les moi et explique moi les etapes du code, leur fonctionnement, les concept a saisir afin de corriger mon code . imPort socket
 # gerer la déconnexion
 
 # FORMAT JSON: 
@@ -227,4 +281,10 @@ fenetre.mainloop()
 
 # BOUTON FERMER LE SERVEUR
 
-    
+
+# QUESTIONS:
+# CLASS sERVEURrESEAU ET CLASS INTERFACE POO
+#Tkinter n'est pas thread-safe : modifier un widget depuis un thread autre que le thread principal peut faire planter aléatoirement l'interface. Utilise fenetre.after(0, lambda: message_serveur.config(...)) pour déléguer l'affichage au thread principal. OUUUUUUUUU LOCK ?
+#Bug de variable dans except de accept_clients : Si une erreur survient pendant serveur.accept() (par exemple quand tu éteins le serveur), la variable address n'existe pas encore. L'appel à address[0] dans le bloc except va provoquer une UnboundLocalError.
+# Fermeture incomplète des clients à l'arrêt : Dans eteindre_serveur(), tu fermes le socket serveur, mais tu ne fermes pas les sockets des clients déjà connectés stockés dans liste_clients, ni ne vides ce dictionnaire.
+#  #
