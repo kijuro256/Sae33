@@ -53,6 +53,7 @@ client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
 
 
+
 #envoi d'un message
 
 texte = entree.get().encode()
