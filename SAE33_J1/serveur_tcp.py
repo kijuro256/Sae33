@@ -2,13 +2,9 @@ import socket
 from tkinter import *
 import threading
 import json
+import mariadb
 from tkinter import ttk, messagebox
-import sqlite3
 from datetime import datetime
-
-
-
-
 
 ################################################################################################################################################
 ################################################################################################################################################
@@ -19,7 +15,7 @@ from datetime import datetime
 
 # Thread princIPal : Tkinter, la fenetre
 def demarrer_ecoute():
-    global serveur_actif, serveur, serveur_commentaire, message_serveur
+    global serveur_actif, serveur, message_serveur
 
     IPConnexion = Ip.get()
     PortConnexion = Port.get()
@@ -49,13 +45,34 @@ def demarrer_ecoute():
         
     # Si l'adresse IP n'appartient pas a une carte réseau, si le port est déjà occupé
     except OSError as e:
-        messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion : {e}" )
+        messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion : {e}")
+
+
+def connexion_bdd():
+
+    global serveurconnect
+
+    try:
+        mariadb.connect(
+            user="admin",
+            password="rtlry",
+            host="127.0.0.1",
+            port=3306,
+            database="sae33"
+        )
+        
+        serveurconnect.config(text=" Connecté à la BDD")
+    
+    
+    except mariadb.Error as e:
+            messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion à la Base de Donnée : {e}")
+        
 
 
 
 # Thread 1: Attente d'un client
 def accept_clients():
-    global compteur_clients, serveur_commentaire, message_serveur
+    global compteur_clients, message_serveur, InfosClient
 
     # stop la boucle au cas ou on eteint le serveur
     while serveur_actif == True:
@@ -69,6 +86,9 @@ def accept_clients():
             liste_clients[compteur_clients] = {"id": compteur_clients, "socket": client, "ip": address}
 
             message_serveur.config(text=f"Client : {address[0]} connecté sur le port : {address[1]}")
+            # AucunClient.config(text=f" Clients connectés:")
+            InfosClient=(address[0], "date", "Actif")
+            ajouter_client()
             
             
 
@@ -84,9 +104,11 @@ def accept_clients():
 
             if serveur_actif == True:
                 message_serveur.config(text=f"Client : {address[0]} déconnecté")
+                client_inactif()
                 messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion : {e}" )
 
             break
+
 
 
 
@@ -101,6 +123,7 @@ def gerer_client(client, address):
 
             if not donnees:
                 message_serveur.config(text=f"Client : {address[0]} s'est déconnecté")
+                client_inactif()
                 break
 
             else:
@@ -110,12 +133,15 @@ def gerer_client(client, address):
 
             if serveur_actif == True:
                 message_serveur.config(text=f"Client : {address[0]} s'est déconnecté brutalement")
+                client_inactif()
                 messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion : {e}" )
             break
         
     client.close()
 
 
+def client_inactif():
+    pass
 
 
 ################################################################################################################################################
@@ -136,6 +162,16 @@ def eteindre_serveur():
         message_serveur.config(text="Le serveur est déjà éteint")
 
 
+def ajouter_client():
+    global InfosClient
+
+    # AucunClient.grid_forget()
+    
+    tableau.insert("", END, values=(InfosClient[0], InfosClient[1], InfosClient[2]))
+    tableau.grid(row=4, column=4, pady=5)
+    
+
+
 ################################################################################################################################################
 ################################################################################################################################################
 ###############################     FONCTIONS DE GESTION DE L INTERFACE         ################################################################
@@ -153,6 +189,39 @@ def fermer_interface():
     #fenetre.quit() arrête uniquement la boucle d'événements (mainloop) sans fermer la fenêtre
     #fenetre.destroy() détruit physiquement la fenêtre, tous ses widgets, et libère la mémoire
     fenetre.destroy()
+
+
+
+
+
+
+def equipement():
+    pass
+
+def change_hostname():
+    pass
+
+def change_interface():
+    pass
+
+def creer_vlan():
+    pass
+
+def faire_ping():
+    pass
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -181,7 +250,7 @@ serveur = None
 liste_clients = {}
 compteur_clients = 0
 serveur_actif = False
-HOST = "192.168.173.1"
+HOST = "127.0.0.1"
 PORT = 5000
 
 
@@ -251,6 +320,23 @@ fermer.grid(row=4, column=4, pady=5)
 message_serveur = Label(fenetre, text=f"")
 message_serveur.grid(row=3, column=2, pady=5)
 
+colonnes = ("ip", "conn", "etat")
+tableau = ttk.Treeview(fenetre, columns=colonnes, show="headings")
+
+tableau.heading("ip", text="Adresse IP")
+tableau.heading("conn", text="Connecté depuis")
+tableau.heading("etat", text="Etat")
+
+tableau.column("ip", width=150, anchor="center")
+tableau.column("conn", width=150, anchor="center")
+tableau.column("etat", width=80, anchor="center")
+
+# AucunClient=Label(fenetre, text="Aucun client connecté", anchor="w", justify=RIGHT)
+# AucunClient.grid(row=1, column=10, pady=5, sticky="ew")
+
+
+serveurconnect = Label(fenetre, text=" Non connecté à la BDD", anchor="w", justify=RIGHT)
+serveurconnect.grid(row=10, column=11, pady=5, sticky="ew")
 
 
 

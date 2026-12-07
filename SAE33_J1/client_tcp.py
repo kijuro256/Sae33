@@ -87,7 +87,7 @@ bloc_resultat.grid(row=2, sticky="nsew", padx=10, pady=5)
 
 #bloc_connexion adresse ip
 ip_var = StringVar()
-ip_var.set("192.168.173.1")
+ip_var.set("127.0.0.1")
 texte_ip = ttk.Label(bloc_connexion, text="IP Serveur : ", width=10)
 texte_ip.grid(column=0, row=1, sticky="w")
 ip = ttk.Entry(bloc_connexion, textvariable=ip_var)
