@@ -22,14 +22,14 @@ int vlan 100
 ip address 192.168.174.1 255.255.255.0
 no shut
 
-ip defualt gateway 192.168.174.254
+ip default gateway 192.168.174.254
 
 Point acces:
 int vlan 100
 ip address 192.168.174.2 255.255.255.0
 no shut
 
-ip defualt gateway 192.168.174.254
+ip default gateway 192.168.174.254
 
 
 Routeur:
