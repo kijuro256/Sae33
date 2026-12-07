@@ -3,6 +3,7 @@ from tkinter import *
 import threading
 import json
 import mariadb
+import paramiko
 from tkinter import ttk, messagebox
 from datetime import datetime
 
@@ -42,31 +43,55 @@ def demarrer_ecoute():
         # daemon = True, permet de supprimer les threads d'arrière plan si la fenêtre et fermées, sans cela thread zombie 
         t1 = threading.Thread(target=accept_clients, daemon=True)
         t1.start()
+
+        connexion_bdd()
+        ssh_connexion()
+
+        curseur = connection.cursor(dictionary=True)
+        curseur.execute("SELECT * FROM equipement")
+        user = curseur.fetchall()
+        print(user)
         
     # Si l'adresse IP n'appartient pas a une carte réseau, si le port est déjà occupé
     except OSError as e:
         messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion : {e}")
 
+    
+def ssh_connexion():
+    global ssh_login, ssh_password
+
+    SSH_client = paramiko.client.SSHClient()
+    SSH_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    SSH_client.connect("192.168.173.254", username=ssh_login, password=ssh_password)
+    _stdin, _stdout, _stderr = SSH_client.exec_command("en")
+    _stdin, _stdout, _stderr = SSH_client.exec_command("rtlry")
+    _stdin, _stdout, _stderr = SSH_client.exec_command("sh run")
+
+    print(_stdout.read().decode())
+
+
+    SSH_client.close()
+
 
 def connexion_bdd():
 
-    global serveurconnect
+    global serveurconnect, connection
 
     try:
-        mariadb.connect(
+        connection = mariadb.connect(
             user="admin",
             password="rtlry",
             host="127.0.0.1",
-            port=3306,
+            port=3307,
             database="sae33"
         )
-        
         serveurconnect.config(text=" Connecté à la BDD")
-    
+        return connection
     
     except mariadb.Error as e:
             messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion à la Base de Donnée : {e}")
-        
+
+    
 
 
 
@@ -87,7 +112,8 @@ def accept_clients():
 
             message_serveur.config(text=f"Client : {address[0]} connecté sur le port : {address[1]}")
             # AucunClient.config(text=f" Clients connectés:")
-            InfosClient=(address[0], "date", "Actif")
+            time = datetime.now()
+            InfosClient=(address[0], time.strftime("%d/%m/%Y %H:%M:%S"), "Actif")
             ajouter_client()
             
             
@@ -104,7 +130,8 @@ def accept_clients():
 
             if serveur_actif == True:
                 message_serveur.config(text=f"Client : {address[0]} déconnecté")
-                client_inactif()
+                # client_inactif()
+                
                 messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion : {e}" )
 
             break
@@ -116,6 +143,7 @@ def accept_clients():
 
 # Thread 2: Gère un client
 def gerer_client(client, address):
+    global InfosClient
     
     while serveur_actif == True:
         try:
@@ -124,6 +152,11 @@ def gerer_client(client, address):
             if not donnees:
                 message_serveur.config(text=f"Client : {address[0]} s'est déconnecté")
                 client_inactif()
+
+                time = datetime.now()
+                InfosClient=(address[0], time.strftime("%d/%m/%Y %H:%M:%S"), "Inactif")
+                ajouter_client()
+
                 break
 
             else:
@@ -250,8 +283,11 @@ serveur = None
 liste_clients = {}
 compteur_clients = 0
 serveur_actif = False
-HOST = "127.0.0.1"
+HOST = "192.168.173.2"
 PORT = 5000
+connection = None
+ssh_login = "rt"
+ssh_password = "rtlry"
 
 
 
