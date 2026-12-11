@@ -22,8 +22,8 @@ USE `sae33`;
  
 CREATE TABLE `user` (
     `id`       INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `login`    VARCHAR(255) NOT NULL,
-    `password` VARCHAR(255) NOT NULL COMMENT 'salt + hash, jamais le mot de passe en clair',
+    `login`    VARCHAR(191) NOT NULL,
+    `password` VARCHAR(191) NOT NULL COMMENT 'salt + hash, jamais le mot de passe en clair',
     PRIMARY KEY (`id`),
     CONSTRAINT `uq_user_login` UNIQUE (`login`)
 ) ENGINE=InnoDB;
@@ -66,8 +66,8 @@ CREATE TABLE `vlan` (
  
 CREATE TABLE `interface` (
     `id`               INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `nom`              VARCHAR(255) NOT NULL COMMENT 'ex. GigabitEthernet0/0, FastEthernet0/1',
-    `interface_statut` VARCHAR(255) NOT NULL DEFAULT 'inconnu',
+    `nom`              VARCHAR(191) NOT NULL COMMENT 'ex. GigabitEthernet0/0, FastEthernet0/1',
+    `interface_statut` VARCHAR(191) NOT NULL DEFAULT 'inconnu',
     `id_address`       INT UNSIGNED NULL,
     `id_vlan`          INT UNSIGNED NULL,
     `id_equipement`    INT UNSIGNED NOT NULL,
