@@ -3,7 +3,8 @@ from tkinter import *
 import threading
 import json
 import mariadb
-import paramiko
+import netmiko
+from netmiko import ConnectHandler
 from tkinter import ttk, messagebox
 from datetime import datetime
 
@@ -50,7 +51,7 @@ def demarrer_ecoute():
         curseur = connection.cursor(dictionary=True)
         curseur.execute("SELECT * FROM equipement")
         user = curseur.fetchall()
-        print(user)
+        print("resultat")
         
     # Si l'adresse IP n'appartient pas a une carte réseau, si le port est déjà occupé
     except OSError as e:
@@ -58,19 +59,12 @@ def demarrer_ecoute():
 
     
 def ssh_connexion():
-    global ssh_login, ssh_password
-
-    SSH_client = paramiko.client.SSHClient()
-    SSH_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    SSH_client.connect("192.168.173.254", username=ssh_login, password=ssh_password)
-    _stdin, _stdout, _stderr = SSH_client.exec_command("en")
-    _stdin, _stdout, _stderr = SSH_client.exec_command("rtlry")
-    _stdin, _stdout, _stderr = SSH_client.exec_command("sh run")
-
-    print(_stdout.read().decode())
-
-
-    SSH_client.close()
+    global commande, ip_equipement, ssh_login, ssh_password
+    connexion_equipement = ConnectHandler(host=ip_equipement, username=ssh_login, password=ssh_password, secret=ssh_password, device_type="cisco_ios")
+    connexion_equipement.enable()
+    sortie = connexion_equipement.send_command("sh run")
+    print(sortie)
+    connexion_equipement.disconnect
 
 
 def connexion_bdd():
@@ -283,11 +277,13 @@ serveur = None
 liste_clients = {}
 compteur_clients = 0
 serveur_actif = False
-HOST = "192.168.173.2"
+HOST = "192.168.173.1"
 PORT = 5000
 connection = None
 ssh_login = "rt"
 ssh_password = "rtlry"
+ip_equipement = "192.168.173.254"
+
 
 
 
