@@ -472,9 +472,6 @@ fenetre.mainloop()
 
 
 
-# Je suis etudiant en BUT RT, je souhaite réaliser un code en programmation évenementielle Python avec des notions du programme. Le but de se code est de concevoir l'interface graphique d'un serveur, ce serveur communique des message TCP au format JSON avec ses clients, le serveur peut gérer plusieurs clients, gerer les déconnexion et les erreurs de communications de maniere simple, voici mon code, il comPorte quelques incohérences. Indique les moi et explique moi les etapes du code, leur fonctionnement, les concept a saisir afin de corriger mon code . imPort socket
-# gerer la déconnexion
-
 # FORMAT JSON: 
 
 
