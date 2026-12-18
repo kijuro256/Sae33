@@ -489,7 +489,4 @@ serveurconnect.grid(row=2, column=11, pady=5, sticky="ew")
 fenetre.mainloop()
 
 
-# NOTES
-#Tkinter n'est pas thread-safe : modifier un widget depuis un thread autre que le thread principal peut faire planter aléatoirement l'interface. Utilise fenetre.after(0, lambda: message_serveur.config(...)) pour déléguer l'affichage au thread principal. OU LOCK ?
-#Bug de variable dans except de accept_clients : Si une erreur survient pendant serveur.accept() (par exemple quand tu éteins le serveur), la variable address n'existe pas encore. L'appel à address[0] dans le bloc except va provoquer une UnboundLocalError.
-# Fermeture incomplète des clients à l'arrêt : Dans eteindre_serveur(), je ferme le socket serveur, mais ne ferme pas les sockets des clients déjà connectés stockés dans liste_clients, ni ne vides ce dictionnaire.
+
