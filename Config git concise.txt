@@ -1,0 +1,23 @@
+git config --global user.name "Prénom"
+git config --global user.email "email du compte GitHub"
+
+se placer dans le dossier dans lequel on voudra mettre les fichiers
+cd C:\Users\documents\dossierconcerné
+
+git clone https://github.com/kijuro256/Sae33.git
+
+
+git status				Pour voir l'état de la branche
+git branch 				pour voir les branches dispo et où on se trouve
+git switch -c <branch>			se déplace de branche et la créer avec -c
+
+git add .				. ajoute le dossier actuel, sinon mettre le nom du fichier à add, prépare les fichiers
+git commit -m "message d'explication"	enregistrer les fichiers préparés dans l'historique
+git push -u origin <branche actuelle>	Ajoute les fichiers dans github
+
+git pull 				intègres les copies de git à sa version en local
+
+
+git config --global http.proxy http://rt-update.rtprive.rt:3128
+
+
