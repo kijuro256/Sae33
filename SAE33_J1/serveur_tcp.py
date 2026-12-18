@@ -7,9 +7,11 @@ from netmiko import ConnectHandler
 from tkinter import ttk, messagebox
 from datetime import datetime
 
+
+
 ################################################################################################################################################
 ################################################################################################################################################
-###############################     FONCTIONS DE GESTION DES CLIENTS            ################################################################
+###############################     FONCTIONS DE GESTION DU SERVEUR             ################################################################
 ################################################################################################################################################
 ################################################################################################################################################
 
@@ -36,6 +38,9 @@ def demarrer_ecoute():
         serveur.listen(5)
 
         serveur_actif = True
+        eteindre.config(state=NORMAL)
+        ecouter.config(state=DISABLED)
+        connexion_bdd()
 
         # creation du thread 1 
         # target = le nom de la fonction que le thread va exécuter
@@ -48,86 +53,6 @@ def demarrer_ecoute():
     except OSError as e:
         messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion : {e}")
 
-    
-def ssh_connexion(commande, ip_equipement):
-
-    global ssh_login, ssh_password
-    connexion_equipement = ConnectHandler(host=ip_equipement, username=ssh_login, password=ssh_password, secret=ssh_password, device_type="cisco_ios")
-    connexion_equipement.enable()
-    envoie = connexion_equipement.send_command(commande)
-    sortie = str(envoie)
-    print(envoie)
-    connexion_equipement.disconnect()
-    return sortie
-    
-
-
-def change_hostname(nouv_nom, commande, ip_equipement):
-
-    connexion_equipement = ConnectHandler(host=ip_equipement, username=ssh_login, password=ssh_password, secret=ssh_password, device_type="cisco_ios")
-    connexion_equipement.enable()
-    # mettre en mode conf t, applique la commande et quitte le mode conf t
-    connexion_equipement.send_config_set(f"hostname {nouv_nom}")
-    # sauvegarde les modifications
-    connexion_equipement.save_config()
-    envoie = connexion_equipement.send_command(commande)
-    sortie = str(envoie)
-    print(envoie)
-    connexion_equipement.disconnect()
-    change_bdd = connection.cursor()
-    change_bdd.execute(" UPDATE equipement SET equipement.hostname = ? WHERE equipement.ip= ? ", (nouv_nom, ip_equipement))
-    connection.commit()
-    return sortie
-
-
-def change_interface(interface, nouv_ip, commande, ip_equipement):
-    connexion_equipement = ConnectHandler(host=ip_equipement, username=ssh_login, password=ssh_password, secret=ssh_password, device_type="cisco_ios")
-    connexion_equipement.enable()
-    # mettre en mode conf t, applique la commande et quitte le mode conf t
-    connexion_equipement.send_config_set(f"interface {interface} ")
-    connexion_equipement.send_config_set(f"ip address {nouv_ip} ")
-    connexion_equipement.send_config_set(" no shutdown ")
-    # sauvegarde les modifications
-    connexion_equipement.save_config()
-    envoie = connexion_equipement.send_command(commande)
-    sortie = str(envoie)
-    print(envoie)
-    connexion_equipement.disconnect()
-    change_bdd = connection.cursor()
-    change_bdd.execute(" UPDATE interface SET equipement.hostname = ? WHERE equipement.ip= ? ", (nouv_nom, ip_equipement))
-    connection.commit()
-    return sortie
-
-    # TEST DE COHERENCE
-
-def statut_interface(interface, statut, commande, ip_equipement):
-    connexion_equipement = ConnectHandler(host=ip_equipement, username=ssh_login, password=ssh_password, secret=ssh_password, device_type="cisco_ios")
-    connexion_equipement.enable()
-    # mettre en mode conf t, applique la commande et quitte le mode conf t
-    connexion_equipement.send_config_set(f"interface {interface} ")
-    if statut == "activer":
-        connexion_equipement.send_config_set("no shutdown")
-    else:
-        connexion_equipement.send_config_set("shutdown")
-    # sauvegarde les modifications
-    connexion_equipement.save_config()
-    envoie = connexion_equipement.send_command(commande)
-    sortie = str(envoie)
-    print(envoie)
-    connexion_equipement.disconnect()
-    change_bdd = connection.cursor()
-    change_bdd.execute(" UPDATE interface SET interface_statut = ? WHERE interface.id_address =  ", (statut, ip_equipement))
-    connection.commit()
-    return sortie
-
-
-def envoie_infos():
-    change_bdd = connection.cursor()
-    sortie = change_bdd.execute(" SELECT type, id_admin_address FROM equipement INNER JOIN address ON equipement.id_address_admin = address.id ")
-    connection.commit()
-    infos = str(sortie)
-    envoie_donnees(infos)
-    
 
 
 def connexion_bdd():
@@ -148,16 +73,52 @@ def connexion_bdd():
     except mariadb.Error as e:
             messagebox.showerror(title="Erreur", message=f"Impossible d'établir la connexion à la Base de Donnée : {e}")
 
+
+
+def eteindre_serveur():
+    global serveur, serveur_actif
+    if serveur_actif == True:
+            # serveur.close() libère le Port TCP pour acceuillir le client suivant
+            message_serveur.config(text="Serveur éteint")
+            eteindre.config(state=DISABLED)
+            ecouter.config(state=NORMAL)
+            serveur_actif = False
+            serveur.close()
+    # ON POURRA GRISER LE BOUTON        
+    else:
+        message_serveur.config(text="Le serveur est déjà éteint")
+
+
+
+################################################################################################################################################
+################################################################################################################################################
+###############################     FONCTIONS DE GESTION DES CLIENTS            ################################################################
+################################################################################################################################################
+################################################################################################################################################
+
+
+def authentification(login, mdp):
+    change_bdd = connection.cursor()
+    change_bdd.execute(" SELECT login, password FROM user WHERE user.login = ?  ", [login])
+    connection.commit()
+    # liste de tuples : [( "login", "mdp"), ...
+    compare = change_bdd.fetchall()
+    if compare[0][1] == mdp:
+        infos = "OK"
+    else:
+        infos = "NO"
+    return infos
+
+
+
+def ajouter_client():
+    global InfosClient
+
+    # AucunClient.grid_forget()
     
-def envoie_donnees(donnees, client):
-    
-    # ensure_ascii = écriture des caractères spéciaux, True par défaut
-    # indent=2 organise les données de manière plus lisible
-    # Écriture des données dans un fichier JSON avec encodage UTF-8
-    # with open('donnees_utilisateur.json', 'w', encoding='utf-8') as fichier:
-    donnees_json = json.dumps(donnees, ensure_ascii=False)
-    client.sendall(donnees_json.encode())
-    
+    tableau.insert("", END, values=(InfosClient[0], InfosClient[1], InfosClient[2]))
+    tableau.grid(row=4, column=4, pady=5)
+
 
 # Thread 1: Attente d'un client
 def accept_clients():
@@ -229,7 +190,17 @@ def gerer_client(client, address):
             else:
                 action = requete.get("action")
                 ip = requete.get("ip")
-                if  action == "consulter":
+                if action == "authentification":
+                    code_bon = "OK"
+                    login = requete.get("user")
+                    mdp = requete.get("password")
+                    sortie = authentification(login, mdp)
+                    if sortie == code_bon:
+                        sortie = code_bon
+                    else:
+                        sortie = "NO"
+                    
+                elif  action == "consulter":
                     sortie = ssh_connexion("sh run", ip)
                 elif action == "hostname":
                     nouv_nom = requete.get("nouv_nom")
@@ -263,31 +234,106 @@ def client_inactif():
     pass
 
 
-################################################################################################################################################
-################################################################################################################################################
-###############################     FONCTIONS DE GESTION DU SERVEUR             ################################################################
-################################################################################################################################################
-################################################################################################################################################
 
-def eteindre_serveur():
-    global serveur, serveur_actif
-    if serveur_actif == True:
-            # serveur.close() libère le Port TCP pour acceuillir le client suivant
-            message_serveur.config(text="Serveur éteint")
-            serveur_actif = False
-            serveur.close()
-    # ON POURRA GRISER LE BOUTON        
-    else:
-        message_serveur.config(text="Le serveur est déjà éteint")
-
-
-def ajouter_client():
-    global InfosClient
-
-    # AucunClient.grid_forget()
     
-    tableau.insert("", END, values=(InfosClient[0], InfosClient[1], InfosClient[2]))
-    tableau.grid(row=4, column=4, pady=5)
+def envoie_donnees(donnees, client):
+    
+    # ensure_ascii = écriture des caractères spéciaux, True par défaut
+    # indent=2 organise les données de manière plus lisible
+    # Écriture des données dans un fichier JSON avec encodage UTF-8
+    # with open('donnees_utilisateur.json', 'w', encoding='utf-8') as fichier:
+    donnees_json = json.dumps(donnees, ensure_ascii=False)
+    client.sendall(donnees_json.encode())
+
+
+################################################################################################################################################
+################################################################################################################################################
+###############################     FONCTIONS CONFIGURATIONS                    ################################################################
+################################################################################################################################################
+################################################################################################################################################
+
+    
+def ssh_connexion(commande, ip_equipement):
+
+    global ssh_login, ssh_password
+    connexion_equipement = ConnectHandler(host=ip_equipement, username=ssh_login, password=ssh_password, secret=ssh_password, device_type="cisco_ios")
+    connexion_equipement.enable()
+    envoie = connexion_equipement.send_command(commande)
+    sortie = str(envoie)
+    print(envoie)
+    connexion_equipement.disconnect()
+    return sortie
+    
+
+
+def envoie_infos():
+    change_bdd = connection.cursor()
+    sortie = change_bdd.execute(" SELECT type, id_admin_address FROM equipement INNER JOIN address ON equipement.id_admin_address = address.id ")
+    connection.commit()
+    infos = str(sortie)
+    envoie_donnees(infos)
+
+
+
+def change_hostname(nouv_nom, commande, ip_equipement):
+
+    connexion_equipement = ConnectHandler(host=ip_equipement, username=ssh_login, password=ssh_password, secret=ssh_password, device_type="cisco_ios")
+    connexion_equipement.enable()
+    # mettre en mode conf t, applique la commande et quitte le mode conf t
+    connexion_equipement.send_config_set(f"hostname {nouv_nom}")
+    # Indispensable : mettre à jour le prompt mémorisé par Netmiko
+    connexion_equipement.set_base_prompt()
+    # sauvegarde les modifications
+    connexion_equipement.save_config()
+    envoie = connexion_equipement.send_command(commande)
+    sortie = str(envoie)
+    print(envoie)
+    connexion_equipement.disconnect()
+    change_bdd = connection.cursor()
+    change_bdd.execute(" UPDATE equipement INNER JOIN address ON equipement.id_admin_address = address.id SET equipement.hostname = ?  WHERE address.ip_address= ? ", (nouv_nom, ip_equipement))
+    connection.commit()
+    return sortie
+
+
+def change_interface(interface, nouv_ip, commande, ip_equipement):
+    connexion_equipement = ConnectHandler(host=ip_equipement, username=ssh_login, password=ssh_password, secret=ssh_password, device_type="cisco_ios")
+    connexion_equipement.enable()
+    # mettre en mode conf t, applique la commande et quitte le mode conf t
+    connexion_equipement.send_config_set(f"interface {interface} ")
+    connexion_equipement.send_config_set(f"ip address {nouv_ip} ")
+    connexion_equipement.send_config_set(" no shutdown ")
+    # sauvegarde les modifications
+    connexion_equipement.save_config()
+    envoie = connexion_equipement.send_command(commande)
+    sortie = str(envoie)
+    print(envoie)
+    connexion_equipement.disconnect()
+    change_bdd = connection.cursor()
+    change_bdd.execute(" UPDATE interface SET equipement.hostname = ? WHERE equipement.ip= ? ", (nouv_nom, ip_equipement))
+    connection.commit()
+    return sortie
+
+    # TEST DE COHERENCE
+
+def statut_interface(interface, statut, commande, ip_equipement):
+    connexion_equipement = ConnectHandler(host=ip_equipement, username=ssh_login, password=ssh_password, secret=ssh_password, device_type="cisco_ios")
+    connexion_equipement.enable()
+    # mettre en mode conf t, applique la commande et quitte le mode conf t
+    connexion_equipement.send_config_set(f"interface {interface} ")
+    if statut == "activer":
+        connexion_equipement.send_config_set("no shutdown")
+    else:
+        connexion_equipement.send_config_set("shutdown")
+    # sauvegarde les modifications
+    connexion_equipement.save_config()
+    envoie = connexion_equipement.send_command(commande)
+    sortie = str(envoie)
+    print(envoie)
+    connexion_equipement.disconnect()
+    change_bdd = connection.cursor()
+    change_bdd.execute(" UPDATE interface SET interface_statut = ? WHERE interface.id_address =  ", (statut, ip_equipement))
+    connection.commit()
+    return sortie
     
 
 
@@ -311,37 +357,12 @@ def fermer_interface():
 
 
 
-
-
-
-def equipement(id):
-    if id == 0:
-        pass
-
-
-
-
-
 def creer_vlan():
     " PAS VLAN 100 SECURITE"
 
 def faire_ping():
     pass
 # PING DEPUIS LE SERVEUR ENTRE DEUX EQUIPEMENT RESEAU
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -374,7 +395,8 @@ PORT = 5000
 connection = None
 ssh_login = "rt"
 ssh_password = "rtlry"
-ip_equipement = "192.168.173.254"
+#actuellement static mais devra être dynamique
+# ip_equipement = "192.168.173.254"
 
 
 
@@ -426,17 +448,14 @@ Port.grid(row=1, column=1, pady=5)
 
 
 # pas de parenthese a command=demarrer_ecoute sinon la fonction s'éxecute dès la lecture du programme
-ecouter = Button(fenetre, text="Ecouter", command=demarrer_ecoute)
+ecouter = Button(fenetre, text="Ecouter", command=demarrer_ecoute, state=NORMAL)
 ecouter.grid(row=3, column=0, pady=5)
 
-eteindre = Button(fenetre, text="Eteindre", command=eteindre_serveur)
-eteindre.grid(row=3, column=5, pady=5)
+eteindre = Button(fenetre, text="Eteindre", command=eteindre_serveur, state=NORMAL)
+eteindre.grid(row=6, column=10, pady=5)
 
 fermer = Button(fenetre, text="Fermer l'interface", command=fermer_interface)
-fermer.grid(row=4, column=4, pady=5)
-
-bdd = Button(fenetre, text="Se connecter à la BDD", command=connexion_bdd)
-bdd.grid(row=6, column=4, pady=5)
+fermer.grid(row=10, column=10, pady=5)
 
 
 
@@ -465,36 +484,9 @@ tableau.column("etat", width=80, anchor="center")
 
 
 serveurconnect = Label(fenetre, text=" Non connecté à la BDD", anchor="w", justify=RIGHT)
-serveurconnect.grid(row=10, column=11, pady=5, sticky="ew")
+serveurconnect.grid(row=2, column=11, pady=5, sticky="ew")
 
 fenetre.mainloop()
 
 
 
-
-# FORMAT JSON: 
-
-
-# # ENVOYER UN MESSAGE AVEC LE SERVEUR :
-# text_envoi_message = StringVar()
-# text_envoi_message.set("Veuillez saisir le texte à envoyer au client")
-# envoi_message = Entry(fenetre, textvariable=text_envoi_message)
-# envoi_message.grid(row=3, column=1, pady=5)
-
-# envoyer = Button(fenetre, text="Envoyer", command=encode_message)
-
-
-# def encode_message():
-#     connexion.sendall(text_envoi_message.get().encode())
-
-
-
-# BOUTON FERMER LE SERVEUR
-
-
-# QUESTIONS:
-# CLASS sERVEURrESEAU ET CLASS INTERFACE POO
-#Tkinter n'est pas thread-safe : modifier un widget depuis un thread autre que le thread principal peut faire planter aléatoirement l'interface. Utilise fenetre.after(0, lambda: message_serveur.config(...)) pour déléguer l'affichage au thread principal. OUUUUUUUUU LOCK ?
-#Bug de variable dans except de accept_clients : Si une erreur survient pendant serveur.accept() (par exemple quand tu éteins le serveur), la variable address n'existe pas encore. L'appel à address[0] dans le bloc except va provoquer une UnboundLocalError.
-# Fermeture incomplète des clients à l'arrêt : Dans eteindre_serveur(), tu fermes le socket serveur, mais tu ne fermes pas les sockets des clients déjà connectés stockés dans liste_clients, ni ne vides ce dictionnaire.
-#  #
